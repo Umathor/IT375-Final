@@ -10,14 +10,17 @@ import hashlib
 import sqlite3
 import os
 from dotenv import load_dotenv
-from flask import Flask, request, session, redirect, render_template_string, g
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+from flask import Flask, request, session, redirect, render_template_string, g, flash
 
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY")
+app.secret_key = os.environ["SECRET_KEY"]
 DB = "securenotes.db"
 
+ph = PasswordHasher()
 
 def get_db():
     if "db" not in g:
@@ -40,15 +43,14 @@ def init_db():
         DROP TABLE IF EXISTS users;
         DROP TABLE IF EXISTS notes;
         CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT,
-                            role TEXT, ssn TEXT);
+                            role TEXT);
         CREATE TABLE notes (id INTEGER PRIMARY KEY, owner_id INTEGER, title TEXT, body TEXT);
         """
     )
-    md5 = lambda s: hashlib.md5(s.encode()).hexdigest()
+    db.execute("INSERT INTO users (username, password, role) VALUES (?,?,?)",
+               ("admin", ph(os.environ.get("DEFAULT_ADMIN_PASSWORD")), "admin"))
     db.execute("INSERT INTO users (username, password, role, ssn) VALUES (?,?,?,?)",
-               ("admin", md5(os.environ.get("DEFAULT_ADMIN_PASSWORD")), "admin", "000-00-0001"))
-    db.execute("INSERT INTO users (username, password, role, ssn) VALUES (?,?,?,?)",
-               ("alice", md5(os.environ.get("DEFAULT_USER_PASSWORD")), "user", "000-00-0002"))
+               ("alice", ph(os.environ.get("DEFAULT_USER_PASSWORD")), "user"))
     db.execute("INSERT INTO notes (owner_id, title, body) VALUES (2, 'Welcome', 'My first note')")
     db.execute("INSERT INTO notes (owner_id, title, body) VALUES (1, 'Admin only', 'Backup code: 7731')")
     db.commit()
@@ -78,35 +80,47 @@ def index():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        u = request.form["username"]
-        p = request.form["password"]
-        role = request.form.get("role", "user")
-        h = hashlib.md5(p.encode()).hexdigest()
+        u = request.form.get("username", "").strip()
+        p = request.form.get("password", "")
+        role = "user"
+
+        if not u or not p:
+            flash("Username and password are required.")
+            return page('<form method="post">User <input name="username"> Password '
+                            '<input name="password">'
+                            '<button>Register</button></form>')
+        
+        h = ph(p)
         db = get_db()
-        db.execute(f"INSERT INTO users (username, password, role, ssn) VALUES ('{u}', '{h}', '{role}', '')")
+        db.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?, ?)", (u, h, role),)
         db.commit()
         return redirect("/login")
     return page('<form method="post">User <input name="username"> Password '
-                '<input name="password"> <input type="hidden" name="role" value="user">'
+                '<input name="password">'
                 '<button>Register</button></form>')
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        u = request.form["username"]
-        p = request.form["password"]
-        h = hashlib.md5(p.encode()).hexdigest()
+        u = request.form.get("username", "").strip()
+        p = request.form.get("password", "")
+
         db = get_db()
-        query = f"SELECT * FROM users WHERE username = '{u}' AND password = '{h}'"
-        print("LOGIN ATTEMPT:", u, p)
-        user = db.execute(query).fetchone()
-        if user:
-            session["user"] = user["username"]
-            session["uid"] = user["id"]
-            session["role"] = user["role"]
-            return redirect("/notes")
-        return page(f"Login failed for {u}. Query was: {query}")
+        query = ("SELECT id, password FROM users WHERE username = ?", (u,))
+        app.logger.info("LOGIN ATTEMPT:", u)
+        user = db.execute(*query).fetchone()
+        if user is not None:
+            try:
+                ph.verify(user["password"], p)
+                session.clear()
+                session["user"] = user["username"]
+                session["uid"] = user["id"]
+                session["role"] = user["role"]
+                return redirect("/notes")
+            except VerifyMismatchError:
+                pass
+        flash("Invalid username or password.")
     return page('<form method="post">User <input name="username"> Password '
                 '<input name="password"> <button>Login</button></form>')
 
