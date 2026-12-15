@@ -8,10 +8,14 @@ Your job in Track B: find the problems, fix them, and document what you did.
 """
 import hashlib
 import sqlite3
+import os
+from dotenv import load_dotenv
 from flask import Flask, request, session, redirect, render_template_string, g
 
+load_dotenv()
+
 app = Flask(__name__)
-app.secret_key = "secret123"
+app.secret_key = os.environ.get("SECRET_KEY")
 DB = "securenotes.db"
 
 
@@ -42,9 +46,9 @@ def init_db():
     )
     md5 = lambda s: hashlib.md5(s.encode()).hexdigest()
     db.execute("INSERT INTO users (username, password, role, ssn) VALUES (?,?,?,?)",
-               ("admin", md5("admin123"), "admin", "000-00-0001"))
+               ("admin", md5(os.environ.get("DEFAULT_ADMIN_PASSWORD")), "admin", "000-00-0001"))
     db.execute("INSERT INTO users (username, password, role, ssn) VALUES (?,?,?,?)",
-               ("alice", md5("password1"), "user", "000-00-0002"))
+               ("alice", md5(os.environ.get("DEFAULT_USER_PASSWORD")), "user", "000-00-0002"))
     db.execute("INSERT INTO notes (owner_id, title, body) VALUES (2, 'Welcome', 'My first note')")
     db.execute("INSERT INTO notes (owner_id, title, body) VALUES (1, 'Admin only', 'Backup code: 7731')")
     db.commit()
