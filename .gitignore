@@ -5,6 +5,18 @@ gitignore
 *.docm
 ~$*.doc*
 
+#Microsoft Excel files (and temporary lock files)
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+*.xltx
+*.xltm
+*.xla
+*.xlam
+~$*.xl*
+*.xlk
+
 # Database files
 *.db
 *.db-shm
