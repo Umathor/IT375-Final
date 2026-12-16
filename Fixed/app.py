@@ -132,22 +132,28 @@ def notes():
 def note(note_id):
     if "uid" not in session:
         return redirect("/login")
-    r = get_db().execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
+    r = get_db().execute("SELECT * FROM notes WHERE id = ? AND owner_id= ?", (note_id, session["uid"])).fetchone()
     return render_template("note.html", note=r)
 
 
 @app.route("/search")
 def search():
+    if "uid" not in session:
+        return redirect("/login")
     q = request.args.get("q", "")
     rows = []
     if q:
-        rows = get_db().execute(
-            f"SELECT title, id FROM notes WHERE title LIKE '%{q}%'").fetchall()
+        rows = get_db().execute("SELECT title, id FROM notes WHERE title LIKE ? AND owner_id= ?", (f"%{q}%", session["uid"])).fetchall()
     return render_template("search.html", q=q, results=rows)
 
 
 @app.route("/admin")
 def admin():
+    if "uid" not in session:
+        return redirect("/login")
+    if session.get("role") != "admin":
+        flash("Insufficient permissions")
+        return redirect("/")
     users = get_db().execute("SELECT id, username, role FROM users").fetchall()
     return render_template("admin.html", users=users)
 
