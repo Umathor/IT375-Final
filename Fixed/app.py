@@ -42,7 +42,7 @@ def init_db():
         """
         DROP TABLE IF EXISTS users;
         DROP TABLE IF EXISTS notes;
-        CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT, role TEXT);
+        CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE, password TEXT, role TEXT);
         CREATE TABLE notes (id INTEGER PRIMARY KEY, owner_id INTEGER, title TEXT, body TEXT);
         """
     )
@@ -74,8 +74,13 @@ def register():
         
         h = ph.hash(p)
         db = get_db()
-        db.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", (u, h, role))
-        db.commit()
+        try:
+            db.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", (u, h, role))
+            db.commit()
+        except sqlite3.IntegrityError:
+            db.rollback()
+            flash("Account creation failed. Try again or contact support")
+            return render_template("register.html")    
         return redirect("/login")
     return render_template("register.html")
 
