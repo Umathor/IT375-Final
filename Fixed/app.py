@@ -12,7 +12,7 @@ import os
 from dotenv import load_dotenv
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from flask import Flask, request, session, redirect, render_template_string, g, flash
+from flask import Flask, request, session, redirect, render_template_string, g, flash, render_template
 
 load_dotenv()
 
@@ -47,9 +47,9 @@ def init_db():
         """
     )
     db.execute("INSERT INTO users (username, password, role) VALUES (?,?,?)",
-               ("admin", ph(os.environ.get("DEFAULT_ADMIN_PASSWORD")), "admin"))
-    db.execute("INSERT INTO users (username, password, role, ssn) VALUES (?,?,?,?)",
-               ("alice", ph(os.environ.get("DEFAULT_USER_PASSWORD")), "user"))
+               ("admin", ph.hash(os.environ.get("DEFAULT_ADMIN_PASSWORD")), "admin"))
+    db.execute("INSERT INTO users (username, password, role) VALUES (?,?,?)",
+               ("alice", ph.hash(os.environ.get("DEFAULT_USER_PASSWORD")), "user"))
     db.execute("INSERT INTO notes (owner_id, title, body) VALUES (2, 'Welcome', 'My first note')")
     db.execute("INSERT INTO notes (owner_id, title, body) VALUES (1, 'Admin only', 'Backup code: 7731')")
     db.commit()
@@ -89,7 +89,7 @@ def register():
                             '<input name="password">'
                             '<button>Register</button></form>')
         
-        h = ph(p)
+        h = ph.hash(p)
         db = get_db()
         db.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", (u, h, role))
         db.commit()
@@ -106,8 +106,8 @@ def login():
         p = request.form.get("password", "")
 
         db = get_db()
-        query = ("SELECT id, password FROM users WHERE username = ?", (u,))
-        app.logger.info("LOGIN ATTEMPT:", u)
+        query = ("SELECT id, password, username, role FROM users WHERE username = ?", (u,))
+        app.logger.info("LOGIN ATTEMPT: %s", u)
         user = db.execute(*query).fetchone()
         if user is not None:
             try:
