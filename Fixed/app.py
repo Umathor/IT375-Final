@@ -56,21 +56,6 @@ def init_db():
     db.close()
 
 
-PAGE = """
-<!doctype html><title>SecureNotes</title>
-<h1>SecureNotes</h1>
-<p>{% if session.get('user') %}Logged in as {{ session['user'] }} |
-<a href="/notes">My notes</a> | <a href="/search">Search</a> |
-<a href="/admin">Admin</a> | <a href="/logout">Logout</a>
-{% else %}<a href="/login">Login</a> | <a href="/register">Register</a>{% endif %}</p><hr>
-{{ body|safe }}
-"""
-
-
-def page(body):
-    return render_template_string(PAGE, body=body)
-
-
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -149,22 +134,17 @@ def note(note_id):
 @app.route("/search")
 def search():
     q = request.args.get("q", "")
-#    results = ""
     rows = []
     if q:
         rows = get_db().execute(
             f"SELECT title, id FROM notes WHERE title LIKE '%{q}%'").fetchall()
-#        results = "".join(f"<li>{r['title']}</li>" for r in rows)
-#        results = f"<p>Results for {q}:</p><ul>{results}</ul>"
     return render_template("search.html", q=q, results=rows)
 
 
 @app.route("/admin")
 def admin():
-    users = get_db().execute("SELECT * FROM users").fetchall()
-    rows = "".join(f"<tr><td>{u['id']}</td><td>{u['username']}</td><td>{u['password']}</td>"
-                   f"<td>{u['role']}</td><td>{u['ssn']}</td></tr>" for u in users)
-    return page(f"<h2>Admin: all users</h2><table border=1>{rows}</table>")
+    users = get_db().execute("SELECT id, username, role FROM users").fetchall()
+    return render_template("admin.html", users=users)
 
 
 if __name__ == "__main__":

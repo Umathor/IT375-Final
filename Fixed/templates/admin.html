@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2>Admin: all users</h2>
+    <table border=1>
+        <tr>
+            <td>user ID</td>
+            <td>Username</td>
+            <td>Role</td>
+        </tr>
+        {% for u in users %}
+            <tr>
+                <td>{{ u['id'] }}</td>
+                <td>{{ u['username'] }}</td>
+                <td>{{ u['role'] }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+{% endblock %}
