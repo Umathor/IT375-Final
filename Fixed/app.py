@@ -85,18 +85,14 @@ def register():
 
         if not u or not p:
             flash("Username and password are required.")
-            return page('<form method="post">User <input name="username"> Password '
-                            '<input name="password">'
-                            '<button>Register</button></form>')
+            return render_template("register.html")
         
         h = ph.hash(p)
         db = get_db()
         db.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", (u, h, role))
         db.commit()
         return redirect("/login")
-    return page('<form method="post">User <input name="username"> Password '
-                '<input name="password">'
-                '<button>Register</button></form>')
+    return render_template("register.html")
 
 
 @app.route("/login", methods=["GET", "POST"])
