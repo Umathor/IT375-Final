@@ -3,12 +3,14 @@
 ## Run it
 
 1. Install Python 3.10 or newer.
-2. In this folder, run:
+2. Copy .env.example and rename to .env:
+   Set a secret and default passwords for the example user accounts in the .env
+3. In this folder, run:
    ```
    pip install -r requirements.txt
    python app.py
    ```
-3. Open http://127.0.0.1:5000
+4. Open http://127.0.0.1:5000
 
 The database (`securenotes.db`) is created automatically on first run.
 
