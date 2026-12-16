@@ -73,7 +73,7 @@ def page(body):
 
 @app.route("/")
 def index():
-    return page("<p>Welcome to SecureNotes.</p>")
+    return render_template("index.html")
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -140,10 +140,10 @@ def notes():
                    (session["uid"], request.form["title"], request.form["body"]))
         db.commit()
     rows = db.execute("SELECT * FROM notes WHERE owner_id = ?", (session["uid"],)).fetchall()
-    items = "".join(f"<li><a href='/note/{r['id']}'>{r['title']}</a></li>" for r in rows)
-    form = ('<form method="post">Title <input name="title"> Body <input name="body">'
-            '<button>Add note</button></form>')
-    return page(f"<h2>My notes</h2><ul>{items}</ul>{form}")
+#    items = "".join(f"<li><a href='/note/{r['id']}'>{r['title']}</a></li>" for r in rows)
+#    form = ('<form method="post">Title <input name="title"> Body <input name="body">'
+#            '<button>Add note</button></form>')
+    return render_template("notes.html", notes=rows)
 
 
 @app.route("/note/<int:note_id>")
