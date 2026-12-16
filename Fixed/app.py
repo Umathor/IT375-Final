@@ -120,8 +120,7 @@ def login():
             except VerifyMismatchError:
                 pass
         flash("Invalid username or password.")
-    return page('<form method="post">User <input name="username"> Password '
-                '<input name="password"> <button>Login</button></form>')
+    return render_template("login.html")
 
 
 @app.route("/logout")
