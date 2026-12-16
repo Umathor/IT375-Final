@@ -62,3 +62,8 @@ bandit_results.*
 build/
 dist/
 *.egg-info/
+
+#specific files allowed for assignment
+!bandit_report.json
+!bandit_report_fixed.json
+!IT375_FINAL_Vulnerabilities.xlsx
