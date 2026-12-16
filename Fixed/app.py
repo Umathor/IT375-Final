@@ -135,9 +135,6 @@ def notes():
                    (session["uid"], request.form["title"], request.form["body"]))
         db.commit()
     rows = db.execute("SELECT * FROM notes WHERE owner_id = ?", (session["uid"],)).fetchall()
-#    items = "".join(f"<li><a href='/note/{r['id']}'>{r['title']}</a></li>" for r in rows)
-#    form = ('<form method="post">Title <input name="title"> Body <input name="body">'
-#            '<button>Add note</button></form>')
     return render_template("notes.html", notes=rows)
 
 
@@ -146,19 +143,20 @@ def note(note_id):
     if "uid" not in session:
         return redirect("/login")
     r = get_db().execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
-    return page(f"<h2>{r['title']}</h2><p>{r['body']}</p>")
+    return render_template("note.html", note=r)
 
 
 @app.route("/search")
 def search():
     q = request.args.get("q", "")
-    results = ""
+#    results = ""
+    rows = []
     if q:
         rows = get_db().execute(
-            f"SELECT title FROM notes WHERE title LIKE '%{q}%'").fetchall()
-        results = "".join(f"<li>{r['title']}</li>" for r in rows)
-        results = f"<p>Results for {q}:</p><ul>{results}</ul>"
-    return page('<form>Search <input name="q"><button>Go</button></form>' + results)
+            f"SELECT title, id FROM notes WHERE title LIKE '%{q}%'").fetchall()
+#        results = "".join(f"<li>{r['title']}</li>" for r in rows)
+#        results = f"<p>Results for {q}:</p><ul>{results}</ul>"
+    return render_template("search.html", q=q, results=rows)
 
 
 @app.route("/admin")

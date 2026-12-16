@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <form method="get">
+        Search <input name="q">
+        <button>Go</button>
+    </form>
+
+    {% if q %}
+        <p>Results for {{q}}:</p>
+        <ul>
+            {% for r in results %}
+                <li><a href="/note/{{ r['id'] }}">{{ r['title'] }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
