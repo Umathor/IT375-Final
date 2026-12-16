@@ -6,7 +6,7 @@ WARNING: This application contains deliberate security flaws for teaching.
 Run it only on your own computer (localhost). Never deploy it or put real data in it.
 Your job in Track B: find the problems, fix them, and document what you did.
 """
-import hashlib
+
 import sqlite3
 import os
 from dotenv import load_dotenv
@@ -42,8 +42,7 @@ def init_db():
         """
         DROP TABLE IF EXISTS users;
         DROP TABLE IF EXISTS notes;
-        CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT,
-                            role TEXT);
+        CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT, role TEXT);
         CREATE TABLE notes (id INTEGER PRIMARY KEY, owner_id INTEGER, title TEXT, body TEXT);
         """
     )
@@ -92,7 +91,7 @@ def register():
         
         h = ph(p)
         db = get_db()
-        db.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?, ?)", (u, h, role),)
+        db.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", (u, h, role))
         db.commit()
         return redirect("/login")
     return page('<form method="post">User <input name="username"> Password '
